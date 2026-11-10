@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkVault</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            surface: {
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#080d1a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card:hover {
+      border-color: rgba(99, 102, 241, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-surface-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-surface-950/80 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+          <i class="fa-solid fa-bookmark text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            LinkVault
+            <span class="text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30">Pro</span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Personal Knowledge & Link Repository</p>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="exportBtn" title="Export Backup" class="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition duration-200 text-sm flex items-center gap-2">
+          <i class="fa-solid fa-file-export"></i>
+          <span class="hidden md:inline">Export</span>
+        </button>
+        
+        <label for="importFile" title="Import Links" class="cursor-pointer p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition duration-200 text-sm flex items-center gap-2">
+          <i class="fa-solid fa-file-import"></i>
+          <span class="hidden md:inline">Import</span>
+        </label>
+        <input type="file" id="importFile" accept=".json" class="hidden" />
+
+        <button id="openNewCategoryModalBtn" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white text-sm font-medium transition duration-200 flex items-center gap-2">
+          <i class="fa-solid fa-folder-plus text-indigo-400"></i>
+          <span class="hidden sm:inline">Category</span>
+        </button>
+
+        <button id="openNewLinkModalBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/30 transition duration-200 flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i>
+          <span>Add Link</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 flex flex-col md:flex-row gap-6">
+
+    <!-- Sidebar / Category Selector -->
+    <aside class="w-full md:w-64 lg:w-72 shrink-0 flex flex-col gap-5">
+      <!-- Search Input -->
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input 
+          type="text" 
+          id="searchInput" 
+          placeholder="Search links, tags, URLs..." 
+          class="w-full pl-10 pr-9 py-2.5 bg-surface-900 border border-slate-800 rounded-xl text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 text-slate-200 transition"
+        />
+        <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Categories Card -->
+      <div class="glass-card rounded-2xl p-4 flex flex-col">
+        <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-800">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Categories</span>
+          <span id="totalLinksBadge" class="text-xs bg-slate-800 text-slate-300 font-medium px-2 py-0.5 rounded-full">0</span>
+        </div>
+
+        <!-- Category list -->
+        <div id="categoryListContainer" class="flex flex-col gap-1 max-h-[60vh] overflow-y-auto pr-1">
+          <!-- Injected via JavaScript -->
+        </div>
+
+        <button id="sidebarAddCategoryBtn" class="mt-4 w-full py-2 border border-dashed border-slate-700/80 hover:border-brand-500/60 hover:bg-brand-500/10 rounded-xl text-xs font-medium text-slate-400 hover:text-brand-300 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-plus text-xs"></i> New Category
+        </button>
+      </div>
+
+      <!-- Quick Stats Card -->
+      <div class="glass-card rounded-2xl p-4 hidden md:block">
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Quick Overview</h4>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-2.5 bg-slate-900/60 rounded-xl border border-slate-800/80">
+            <span id="statFavorites" class="block text-lg font-bold text-amber-400">0</span>
+            <span class="text-[11px] text-slate-400">Favorites</span>
+          </div>
+          <div class="p-2.5 bg-slate-900/60 rounded-xl border border-slate-800/80">
+            <span id="statCategories" class="block text-lg font-bold text-indigo-400">0</span>
+            <span class="text-[11px] text-slate-400">Categories</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Links Display Area -->
+    <section class="flex-1 min-w-0 flex flex-col">
+      <!-- Section Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 id="currentCategoryTitle" class="text-xl font-bold text-white flex items-center gap-2.5">
+            <i class="fa-solid fa-layer-group text-brand-400"></i> All Bookmarks
+          </h2>
+          <p id="currentCategoryDesc" class="text-xs text-slate-400 mt-0.5">Showing all saved URLs</p>
+        </div>
+
+        <!-- Filter / Sort Controls -->
+        <div class="flex items-center gap-2">
+          <button id="toggleFavoritesOnlyBtn" class="px-3 py-1.5 rounded-lg border border-slate-800 bg-surface-900 hover:bg-slate-800 text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
+            <i class="fa-regular fa-star text-amber-400" id="favFilterIcon"></i>
+            <span>Favorites</span>
+          </button>
+
+          <select id="sortSelect" class="bg-surface-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-brand-500">
+            <option value="newest">Sort: Newest</option>
+            <option value="oldest">Sort: Oldest</option>
+            <option value="az">Sort: Title (A-Z)</option>
+            <option value="za">Sort: Title (Z-A)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Links Grid -->
+      <div id="linksGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 auto-rows-max">
+        <!-- Bookmark cards rendered via JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center glass-card rounded-2xl border-dashed border-slate-800 p-8 my-auto">
+        <div class="w-16 h-16 rounded-full bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-400 mb-4 text-2xl">
+          <i class="fa-regular fa-bookmark"></i>
+        </div>
+        <h3 class="text-base font-semibold text-white mb-1">No bookmarks found</h3>
+        <p id="emptyStateSubtext" class="text-xs text-slate-400 max-w-sm mb-5">
+          Get started by adding your first important link or select another category.
+        </p>
+        <button id="emptyAddLinkBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-medium transition shadow-lg shadow-indigo-600/20">
+          <i class="fa-solid fa-plus mr-1"></i> Add Link Now
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add / Edit Link -->
+  <div id="linkModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+    <div class="bg-surface-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative transform transition-all">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+        <h3 id="linkModalTitle" class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-link text-brand-400"></i> Add New Link
+        </h3>
+        <button id="closeLinkModalBtn" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="linkForm" class="flex flex-col gap-4">
+        <input type="hidden" id="editLinkId" value="">
+
+        <!-- URL Input -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Website URL <span class="text-rose-400">*</span></label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
+              <i class="fa-solid fa-globe"></i>
+            </span>
+            <input 
+              type="text" 
+              id="linkUrlInput" 
+              required 
+              placeholder="https://example.com"
+              class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+            />
+          </div>
+          <span id="urlErrorText" class="text-[11px] text-rose-400 mt-1 hidden">Please enter a valid URL.</span>
+        </div>
+
+        <!-- Title Input -->
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-semibold text-slate-300">Title <span class="text-rose-400">*</span></label>
+            <button type="button" id="autoFetchTitleBtn" class="text-[11px] text-brand-400 hover:text-brand-300 flex items-center gap-1 transition">
+              <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> Infer Title
+            </button>
+          </div>
+          <input 
+            type="text" 
+            id="linkTitleInput" 
+            required 
+            placeholder="e.g. GitHub Repository"
+            class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+
+        <!-- Category Select -->
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-semibold text-slate-300">Category <span class="text-rose-400">*</span></label>
+            <button type="button" id="modalCreateNewCatBtn" class="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+              <i class="fa-solid fa-plus text-[10px]"></i> New Category
+            </button>
+          </div>
+          <select 
+            id="linkCategorySelect" 
+            required 
+            class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <!-- Categories options injected dynamically -->
+          </select>
+        </div>
+
+        <!-- Description Input -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Notes / Description <span class="text-slate-500 text-[11px]">(Optional)</span></label>
+          <textarea 
+            id="linkDescriptionInput" 
+            rows="2" 
+            placeholder="Quick note about this link..." 
+            class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Tags Input -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Tags <span class="text-slate-500 text-[11px]">(Comma separated)</span></label>
+          <input 
+            type="text" 
+            id="linkTagsInput" 
+            placeholder="code, react, tools"
+            class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+
+        <!-- Favorite Checkbox -->
+        <div class="flex items-center gap-2 pt-1">
+          <input 
+            type="checkbox" 
+            id="linkFavoriteInput" 
+            class="w-4 h-4 rounded border-slate-800 bg-slate-950 text-brand-600 focus:ring-brand-500 cursor-pointer"
+          />
+          <label for="linkFavoriteInput" class="text-xs font-medium text-slate-300 select-none cursor-pointer flex items-center gap-1.5">
+            <i class="fa-solid fa-star text-amber-400 text-xs"></i> Mark as favorite
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-2.5 mt-2 pt-3 border-t border-slate-800">
+          <button 
+            type="button" 
+            id="cancelLinkModalBtn" 
+            class="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+          >
+            Cancel
+          </button>
+          <button 
+            type="submit" 
+            class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-500/30 transition flex items-center gap-2"
+          >
+            <i class="fa-solid fa-check"></i>
+            <span id="saveLinkBtnText">Save Link</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Category Manage / Create -->
+  <div id="categoryModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+    <div class="bg-surface-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+        <h3 id="catModalTitle" class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-folder-plus text-brand-400"></i> New Category
+        </h3>
+        <button id="closeCategoryModalBtn" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="categoryForm" class="flex flex-col gap-4">
+        <input type="hidden" id="editCatId" value="">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Category Name <span class="text-rose-400">*</span></label>
+          <input 
+            type="text" 
+            id="catNameInput" 
+            required 
+            placeholder="e.g. Design Inspiration"
+            class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+
+        <!-- Color Accent Picker -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-2">Color Accent</label>
+          <div class="flex items-center gap-2.5 flex-wrap" id="colorPickerOptions">
+            <!-- Injected or selectable colors -->
+          </div>
+          <input type="hidden" id="catColorInput" value="indigo">
+        </div>
+
+        <!-- Icon Picker -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-2">Category Icon</label>
+          <div class="grid grid-cols-6 gap-2" id="iconPickerOptions">
+            <!-- Injected icon buttons -->
+          </div>
+          <input type="hidden" id="catIconInput" value="fa-folder">
+        </div>
+
+        <div class="flex justify-end gap-2.5 mt-2 pt-3 border-t border-slate-800">
+          <button 
+            type="button" 
+            id="cancelCategoryModalBtn" 
+            class="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+          >
+            Cancel
+          </button>
+          <button 
+            type="submit" 
+            class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-500/30 transition flex items-center gap-2"
+          >
+            <i class="fa-solid fa-check"></i>
+            <span id="saveCatBtnText">Create Category</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Custom Confirmation Dialog -->
+  <div id="confirmModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden">
+    <div class="bg-surface-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h4 id="confirmModalTitle" class="text-sm font-bold text-white">Confirm Action</h4>
+          <p id="confirmModalMessage" class="text-xs text-slate-400 mt-0.5">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button id="confirmCancelBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition">
+          Cancel
+        </button>
+        <button id="confirmProceedBtn" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+          Confirm Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Feedback -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface-900 border border-slate-700/80 text-white shadow-xl text-xs font-medium">
+    <i id="toastIcon" class="fa-solid fa-check-circle text-emerald-400 text-sm"></i>
+    <span id="toastMessage">Success</span>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    /* -------------------------------------------------------------
+       Default Starter Data & Storage Setup
+    -------------------------------------------------------------- */
+    const STORAGE_KEY_CATEGORIES = 'linkvault_categories_v1';
+    const STORAGE_KEY_LINKS = 'linkvault_links_v1';
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat_dev', name: 'Development', color: 'indigo', icon: 'fa-code' },
+      { id: 'cat_prod', name: 'Productivity', color: 'emerald', icon: 'fa-bolt' },
+      { id: 'cat_read', name: 'Reading & Docs', color: 'amber', icon: 'fa-book-open' },
+      { id: 'cat_design', name: 'Design & UI', color: 'rose', icon: 'fa-palette' }
+    ];
+
+    const DEFAULT_LINKS = [
+      {
+        id: 'link_1',
+        title: 'GitHub: Let\'s build from here',
+        url: 'https://github.com',
+        categoryId: 'cat_dev',
+        description: 'Code hosting platform for version control and collaboration.',
+        tags: ['code', 'git', 'collaboration'],
+        isFavorite: true,
+        createdAt: Date.now() - 3600000 * 24
+      },
+      {
+        id: 'link_2',
+        title: 'MDN Web Docs',
+        url: 'https://developer.mozilla.org',
+        categoryId: 'cat_read',
+        description: 'The premier documentation resource for HTML, CSS, and modern JavaScript APIs.',
+        tags: ['documentation', 'reference', 'web'],
+        isFavorite: true,
+        createdAt: Date.now() - 3600000 * 12
+      },
+      {
+        id: 'link_3',
+        title: 'Tailwind CSS Documentation',
+        url: 'https://tailwindcss.com/docs',
+        categoryId: 'cat_dev',
+        description: 'A utility-first CSS framework packed with classes for rapid styling.',
+        tags: ['css', 'styling', 'frontend'],
+        isFavorite: false,
+        createdAt: Date.now() - 3600000 * 6
+      },
+      {
+        id: 'link_4',
+        title: 'Notion – Workspace & Docs',
+        url: 'https://notion.so',
+        categoryId: 'cat_prod',
+        description: 'Connected workspace where better, faster work happens.',
+        tags: ['notes', 'productivity'],
+        isFavorite: false,
+        createdAt: Date.now() - 3600000 * 2
+      }
+    ];
+
+    const COLOR_MAP = {
+      indigo: { bg: 'bg-indigo-500/10', text: 'text-indigo-400', border: 'border-indigo-500/30', hex: '#6366f1' },
+      emerald: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/30', hex: '#10b981' },
+      amber: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/30', hex: '#f59e0b' },
+      rose: { bg: 'bg-rose-500/10', text: 'text-rose-400', border: 'border-rose-500/30', hex: '#f43f5e' },
+      cyan: { bg: 'bg-cyan-500/10', text: 'text-cyan-400', border: 'border-cyan-500/30', hex: '#06b6d4' },
+      purple: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/30', hex: '#a855f7' }
+    };
+
+    const ICON_OPTIONS = [
+      'fa-folder', 'fa-code', 'fa-bolt', 'fa-book-open', 
+      'fa-palette', 'fa-globe', 'fa-briefcase', 'fa-graduation-cap',
+      'fa-video', 'fa-music', 'fa-newspaper', 'fa-compass'
+    ];
+
+    /* -------------------------------------------------------------
+       State Management
+    -------------------------------------------------------------- */
+    let categories = [];
+    let links = [];
+    let activeCategoryId = 'ALL'; // 'ALL', 'FAVORITES', or category ID
+    let searchQuery = '';
+    let sortOption = 'newest';
+    let filterFavoritesOnly = false;
+    let pendingConfirmAction = null;
+
+    /* -------------------------------------------------------------
+       Helper Functions
+    -------------------------------------------------------------- */
+    function loadData() {
+      try {
+        const storedCats = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+        const storedLinks = localStorage.getItem(STORAGE_KEY_LINKS);
+        
+        categories = storedCats ? JSON.parse(storedCats) : DEFAULT_CATEGORIES;
+        links = storedLinks ? JSON.parse(storedLinks) : DEFAULT_LINKS;
+      } catch (e) {
+        console.error('Failed to parse localStorage data:', e);
+        categories = [...DEFAULT_CATEGORIES];
+        links = [...DEFAULT_LINKS];
+      }
+      saveData();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categories));
+        localStorage.setItem(STORAGE_KEY_LINKS, JSON.stringify(links));
+      } catch (e) {
+        console.error('Storage quota or error:', e);
+      }
+    }
+
+    function getDomain(urlStr) {
+      try {
+        let formatted = urlStr.trim();
+        if (!/^https?:\/\//i.test(formatted)) {
+          formatted = 'https://' + formatted;
+        }
+        const parsed = new URL(formatted);
+        return parsed.hostname;
+      } catch {
+        return '';
+      }
+    }
+
+    function formatUrl(urlStr) {
+      let formatted = urlStr.trim();
+      if (!/^https?:\/\//i.test(formatted)) {
+        formatted = 'https://' + formatted;
+      }
+      return formatted;
+    }
+
+    function getFaviconUrl(url) {
+      const domain = getDomain(url);
+      if (!domain) return '';
+      return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      const toastIcon = document.getElementById('toastIcon');
+
+      toastMsg.textContent = message;
+      if (isError) {
+        toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-sm';
+      } else {
+        toastIcon.className = 'fa-solid fa-check-circle text-emerald-400 text-sm';
+      }
+
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2600);
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('URL copied to clipboard!');
+        }).catch(() => {
+          fallbackCopyText(text);
+        });
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('URL copied to clipboard!');
+      } catch (err) {
+        showToast('Failed to copy URL', true);
+      }
+      document.body.removeChild(textArea);
+    }
+
+    /* -------------------------------------------------------------
+       Render Functions
+    -------------------------------------------------------------- */
+    function renderCategories() {
+      const container = document.getElementById('categoryListContainer');
+      const catSelect = document.getElementById('linkCategorySelect');
+      const totalCount = links.length;
+
+      document.getElementById('totalLinksBadge').textContent = totalCount;
+      document.getElementById('statCategories').textContent = categories.length;
+      document.getElementById('statFavorites').textContent = links.filter(l => l.isFavorite).length;
+
+      // Render Select options in link modal
+      catSelect.innerHTML = categories.map(cat => `
+        <option value="${cat.id}">${cat.name}</option>
+      `).join('');
+
+      // Build Sidebar List HTML
+      let html = `
+        <button 
+          data-category-id="ALL" 
+          class="cat-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${activeCategoryId === 'ALL' ? 'bg-brand-600/20 text-brand-300 border border-brand-500/40' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}"
+        >
+          <div class="flex items-center gap-2.5 truncate">
+            <i class="fa-solid fa-layer-group text-brand-400 w-4 text-center"></i>
+            <span class="truncate">All Bookmarks</span>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded-full ${activeCategoryId === 'ALL' ? 'bg-brand-500/30 text-brand-200' : 'bg-slate-800 text-slate-400'}">${totalCount}</span>
+        </button>
+      `;
+
+      categories.forEach(cat => {
+        const catCount = links.filter(l => l.categoryId === cat.id).length;
+        const colorStyles = COLOR_MAP[cat.color] || COLOR_MAP.indigo;
+        const isActive = activeCategoryId === cat.id;
+
+        html += `
+          <div class="group flex items-center justify-between rounded-xl px-2.5 py-1.5 transition ${isActive ? 'bg-slate-800/90 border border-slate-700 text-white' : 'hover:bg-slate-800/50 text-slate-300'}">
+            <button 
+              data-category-id="${cat.id}" 
+              class="cat-item flex-1 flex items-center gap-2.5 text-xs font-medium text-left truncate mr-2"
+            >
+              <span class="w-6 h-6 rounded-lg ${colorStyles.bg} ${colorStyles.text} flex items-center justify-center shrink-0 text-xs">
+                <i class="fa-solid ${cat.icon || 'fa-folder'}"></i>
+              </span>
+              <span class="truncate">${cat.name}</span>
+            </button>
+            
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-800/80 text-slate-400 group-hover:hidden">${catCount}</span>
+              <div class="hidden group-hover:flex items-center gap-1">
+                <button 
+                  title="Edit Category"
+                  onclick="openEditCategoryModal('${cat.id}', event)" 
+                  class="p-1 text-slate-400 hover:text-indigo-400 text-xs transition"
+                >
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button 
+                  title="Delete Category"
+                  onclick="confirmDeleteCategory('${cat.id}', event)" 
+                  class="p-1 text-slate-400 hover:text-rose-400 text-xs transition"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      // Attach click listeners to category buttons
+      container.querySelectorAll('.cat-item').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const catId = btn.getAttribute('data-category-id');
+          setActiveCategory(catId);
+        });
+      });
+    }
+
+    function setActiveCategory(catId) {
+      activeCategoryId = catId;
+      
+      const titleElem = document.getElementById('currentCategoryTitle');
+      const descElem = document.getElementById('currentCategoryDesc');
+
+      if (catId === 'ALL') {
+        titleElem.innerHTML = `<i class="fa-solid fa-layer-group text-brand-400"></i> All Bookmarks`;
+        descElem.textContent = 'Showing all saved URLs across all categories';
+      } else {
+        const cat = categories.find(c => c.id === catId);
+        if (cat) {
+          const colorStyles = COLOR_MAP[cat.color] || COLOR_MAP.indigo;
+          titleElem.innerHTML = `
+            <span class="w-7 h-7 rounded-lg ${colorStyles.bg} ${colorStyles.text} flex items-center justify-center text-sm">
+              <i class="fa-solid ${cat.icon || 'fa-folder'}"></i>
+            </span>
+            ${cat.name}
+          `;
+          descElem.textContent = `Bookmarks organized under ${cat.name}`;
+        }
+      }
+
+      renderCategories();
+      renderLinks();
+    }
+
+    function renderLinks() {
+      const grid = document.getElementById('linksGrid');
+      const emptyState = document.getElementById('emptyState');
+      const emptySubtext = document.getElementById('emptyStateSubtext');
+
+      // Filter by Category
+      let filtered = [...links];
+      if (activeCategoryId !== 'ALL') {
+        filtered = filtered.filter(l => l.categoryId === activeCategoryId);
+      }
+
+      // Filter by Favorites toggle
+      if (filterFavoritesOnly) {
+        filtered = filtered.filter(l => l.isFavorite);
+      }
+
+      // Filter by Search Query
+      if (searchQuery.trim() !== '') {
+        const q = searchQuery.toLowerCase().trim();
+        filtered = filtered.filter(l => {
+          const titleMatch = l.title.toLowerCase().includes(q);
+          const urlMatch = l.url.toLowerCase().includes(q);
+          const descMatch = (l.description || '').toLowerCase().includes(q);
+          const tagsMatch = (l.tags || []).some(t => t.toLowerCase().includes(q));
+          const cat = categories.find(c => c.id === l.categoryId);
+          const catMatch = cat ? cat.name.toLowerCase().includes(q) : false;
+          return titleMatch || urlMatch || descMatch || tagsMatch || catMatch;
+        });
+      }
+
+      // Sorting
+      filtered.sort((a, b) => {
+        if (sortOption === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
+        if (sortOption === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
+        if (sortOption === 'az') return a.title.localeCompare(b.title);
+        if (sortOption === 'za') return b.title.localeCompare(a.title);
+        return 0;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+
+        if (searchQuery.trim() !== '') {
+          emptySubtext.textContent = `No links matched your search: "${searchQuery}"`;
+        } else if (filterFavoritesOnly) {
+          emptySubtext.textContent = `You haven't marked any links as favorite yet.`;
+        } else if (activeCategoryId !== 'ALL') {
+          emptySubtext.textContent = `This category is currently empty. Click "Add Link" to populate it.`;
+        } else {
+          emptySubtext.textContent = `Start building your curated web repository!`;
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      // Render cards
+      grid.innerHTML = filtered.map(link => {
+        const category = categories.find(c => c.id === link.categoryId);
+        const colorStyles = category ? (COLOR_MAP[category.color] || COLOR_MAP.indigo) : COLOR_MAP.indigo;
+        const domain = getDomain(link.url);
+        const favicon = getFaviconUrl(link.url);
+
+        const tagsHtml = (link.tags && link.tags.length > 0)
+          ? link.tags.map(tag => `<span class="text-[10px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 font-mono">#${tag}</span>`).join('')
+          : '';
+
+        return `
+          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between group transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/5">
+            <div>
+              <!-- Top Row: Favicon, Category Pill & Fav Toggle -->
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+                    <img 
+                      src="${favicon}" 
+                      alt="${domain}" 
+                      class="w-4 h-4 object-contain" 
+                      onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'fa-solid fa-link text-xs text-slate-400\'></i>';"
+                    />
+                  </div>
+                  <div class="truncate">
+                    <span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium ${colorStyles.bg} ${colorStyles.text} border ${colorStyles.border}">
+                      <i class="fa-solid ${category ? category.icon : 'fa-folder'} text-[9px]"></i>
+                      <span class="truncate max-w-[100px]">${category ? category.name : 'Uncategorized'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                <button 
+                  onclick="toggleFavorite('${link.id}', event)" 
+                  title="${link.isFavorite ? 'Remove Favorite' : 'Mark Favorite'}" 
+                  class="p-1 text-slate-500 hover:text-amber-400 transition"
+                >
+                  <i class="${link.isFavorite ? 'fa-solid text-amber-400' : 'fa-regular text-slate-500 hover:text-slate-300'} fa-star text-sm"></i>
+                </button>
+              </div>
+
+              <!-- Title & URL -->
+              <a 
+                href="${formatUrl(link.url)}" 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                class="block group/link mb-1"
+              >
+                <h3 class="text-sm font-semibold text-white group-hover/link:text-brand-400 transition line-clamp-1">
+                  ${escapeHtml(link.title)}
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-1 opacity-0 group-hover/link:opacity-100 transition-opacity text-brand-400"></i>
+                </h3>
+              </a>
+
+              <p class="text-[11px] text-slate-400 truncate font-mono mb-2">
+                ${domain || link.url}
+              </p>
+
+              <!-- Description -->
+              ${link.description ? `
+                <p class="text-xs text-slate-300/80 line-clamp-2 mb-3 leading-relaxed">
+                  ${escapeHtml(link.description)}
+                </p>
+              ` : '<div class="mb-3"></div>'}
+            </div>
+
+            <!-- Footer: Tags & Quick actions -->
+            <div>
+              ${tagsHtml ? `
+                <div class="flex flex-wrap gap-1 mb-3 pt-2 border-t border-slate-800/60">
+                  ${tagsHtml}
+                </div>
+              ` : ''}
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
+                <span class="text-[10px] text-slate-500">
+                  ${timeAgo(link.createdAt)}
+                </span>
+                
+                <div class="flex items-center gap-1">
+                  <button 
+                    onclick="copyToClipboard('${formatUrl(link.url)}')" 
+                    title="Copy Link URL" 
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
+                  >
+                    <i class="fa-regular fa-copy"></i>
+                  </button>
+                  <button 
+                    onclick="openEditLinkModal('${link.id}')" 
+                    title="Edit Link" 
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-400 hover:bg-slate-800 transition"
+                  >
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <button 
+                    onclick="confirmDeleteLink('${link.id}')" 
+                    title="Delete Link" 
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+                  >
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function timeAgo(timestamp) {
+      if (!timestamp) return '';
+      const seconds = Math.floor((Date.now() - timestamp) / 1000);
+      if (seconds < 60) return 'Just now';
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) return `${minutes}m ago`;
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return `${hours}h ago`;
+      const days = Math.floor(hours / 24);
+      if (days < 30) return `${days}d ago`;
+      return new Date(timestamp).toLocaleDateString();
+    }
+
+    /* -------------------------------------------------------------
+       Modal & Form Handling: Link
+    -------------------------------------------------------------- */
+    const linkModal = document.getElementById('linkModal');
+    const linkForm = document.getElementById('linkForm');
+
+    function openAddLinkModal() {
+      document.getElementById('editLinkId').value = '';
+      document.getElementById('linkModalTitle').innerHTML = '<i class="fa-solid fa-link text-brand-400"></i> Add New Link';
+      document.getElementById('saveLinkBtnText').textContent = 'Save Link';
+      document.getElementById('urlErrorText').classList.add('hidden');
+
+      linkForm.reset();
+      
+      // Auto-select active category if one is active
+      if (activeCategoryId !== 'ALL') {
+        document.getElementById('linkCategorySelect').value = activeCategoryId;
+      }
+      
+      linkModal.classList.remove('hidden');
+      document.getElementById('linkUrlInput').focus();
+    }
+
+    function openEditLinkModal(linkId) {
+      const link = links.find(l => l.id === linkId);
+      if (!link) return;
+
+      document.getElementById('editLinkId').value = link.id;
+      document.getElementById('linkModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-brand-400"></i> Edit Link';
+      document.getElementById('saveLinkBtnText').textContent = 'Update Link';
+      document.getElementById('urlErrorText').classList.add('hidden');
+
+      document.getElementById('linkUrlInput').value = link.url;
+      document.getElementById('linkTitleInput').value = link.title;
+      document.getElementById('linkCategorySelect').value = link.categoryId;
+      document.getElementById('linkDescriptionInput').value = link.description || '';
+      document.getElementById('linkTagsInput').value = (link.tags || []).join(', ');
+      document.getElementById('linkFavoriteInput').checked = !!link.isFavorite;
+
+      linkModal.classList.remove('hidden');
+    }
+
+    function closeLinkModal() {
+      linkModal.classList.add('hidden');
+      linkForm.reset();
+    }
+
+    linkForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawUrl = document.getElementById('linkUrlInput').value.trim();
+      const title = document.getElementById('linkTitleInput').value.trim();
+      const categoryId = document.getElementById('linkCategorySelect').value;
+      const description = document.getElementById('linkDescriptionInput').value.trim();
+      const rawTags = document.getElementById('linkTagsInput').value;
+      const isFavorite = document.getElementById('linkFavoriteInput').checked;
+      const editId = document.getElementById('editLinkId').value;
+
+      if (!rawUrl || !title) return;
+
+      const formattedUrl = formatUrl(rawUrl);
+      const tags = rawTags
+        .split(',')
+        .map(t => t.trim().toLowerCase())
+        .filter(t => t.length > 0);
+
+      if (editId) {
+        // Update existing link
+        const index = links.findIndex(l => l.id === editId);
+        if (index !== -1) {
+          links[index] = {
+            ...links[index],
+            url: formattedUrl,
+            title,
+            categoryId,
+            description,
+            tags,
+            isFavorite
+          };
+          showToast('Link updated successfully!');
+        }
+      } else {
+        // Create new
+        const newLink = {
+          id: 'link_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          url: formattedUrl,
+          title,
+          categoryId,
+          description,
+          tags,
+          isFavorite,
+          createdAt: Date.now()
+        };
+        links.unshift(newLink);
+        showToast('New link saved!');
+      }
+
+      saveData();
+      renderCategories();
+      renderLinks();
+      closeLinkModal();
+    });
+
+    // Auto title infer button
+    document.getElementById('autoFetchTitleBtn').addEventListener('click', () => {
+      const url = document.getElementById('linkUrlInput').value.trim();
+      if (!url) {
+        showToast('Enter a URL first', true);
+        return;
+      }
+      try {
+        const domain = getDomain(url);
+        if (domain) {
+          const parts = domain.replace(/^www\./, '').split('.');
+          const brandName = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+          document.getElementById('linkTitleInput').value = brandName;
+          showToast('Generated title from domain!');
+        }
+      } catch (e) {
+        showToast('Could not parse domain', true);
+      }
+    });
+
+    function toggleFavorite(linkId, e) {
+      if (e) e.stopPropagation();
+      const link = links.find(l => l.id === linkId);
+      if (link) {
+        link.isFavorite = !link.isFavorite;
+        saveData();
+        renderCategories();
+        renderLinks();
+      }
+    }
+
+    function confirmDeleteLink(linkId) {
+      showConfirmDialog(
+        'Delete Bookmark',
+        'Are you sure you want to permanently delete this bookmark?',
+        () => {
+          links = links.filter(l => l.id !== linkId);
+          saveData();
+          renderCategories();
+          renderLinks();
+          showToast('Link deleted');
+        }
+      );
+    }
+
+    /* -------------------------------------------------------------
+       Modal & Form Handling: Category
+    -------------------------------------------------------------- */
+    const categoryModal = document.getElementById('categoryModal');
+    const categoryForm = document.getElementById('categoryForm');
+
+    function initCategoryPickers() {
+      // Color options
+      const colorContainer = document.getElementById('colorPickerOptions');
+      colorContainer.innerHTML = Object.entries(COLOR_MAP).map(([key, item]) => `
+        <button 
+          type="button" 
+          data-color="${key}"
+          style="background-color: ${item.hex};" 
+          class="cat-color-choice w-6 h-6 rounded-full border-2 border-transparent transition transform hover:scale-110 focus:outline-none"
+        ></button>
+      `).join('');
+
+      colorContainer.querySelectorAll('.cat-color-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          colorContainer.querySelectorAll('.cat-color-choice').forEach(b => b.classList.remove('ring-2', 'ring-white', 'scale-110'));
+          btn.classList.add('ring-2', 'ring-white', 'scale-110');
+          document.getElementById('catColorInput').value = btn.getAttribute('data-color');
+        });
+      });
+
+      // Icon options
+      const iconContainer = document.getElementById('iconPickerOptions');
+      iconContainer.innerHTML = ICON_OPTIONS.map(icon => `
+        <button 
+          type="button" 
+          data-icon="${icon}"
+          class="cat-icon-choice w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-sm transition"
+        >
+          <i class="fa-solid ${icon}"></i>
+        </button>
+      `).join('');
+
+      iconContainer.querySelectorAll('.cat-icon-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          iconContainer.querySelectorAll('.cat-icon-choice').forEach(b => b.classList.remove('bg-brand-600', 'text-white'));
+          btn.classList.add('bg-brand-600', 'text-white');
+          document.getElementById('catIconInput').value = btn.getAttribute('data-icon');
+        });
+      });
+    }
+
+    function openAddCategoryModal() {
+      document.getElementById('editCatId').value = '';
+      document.getElementById('catModalTitle').innerHTML = '<i class="fa-solid fa-folder-plus text-brand-400"></i> New Category';
+      document.getElementById('saveCatBtnText').textContent = 'Create Category';
+      categoryForm.reset();
+
+      // Reset picker selections to defaults
+      selectColorPicker('indigo');
+      selectIconPicker('fa-folder');
+
+      categoryModal.classList.remove('hidden');
+      document.getElementById('catNameInput').focus();
+    }
+
+    function openEditCategoryModal(catId, event) {
+      if (event) event.stopPropagation();
+      const cat = categories.find(c => c.id === catId);
+      if (!cat) return;
+
+      document.getElementById('editCatId').value = cat.id;
+      document.getElementById('catModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-brand-400"></i> Edit Category';
+      document.getElementById('saveCatBtnText').textContent = 'Update Category';
+      document.getElementById('catNameInput').value = cat.name;
+
+      selectColorPicker(cat.color || 'indigo');
+      selectIconPicker(cat.icon || 'fa-folder');
+
+      categoryModal.classList.remove('hidden');
+    }
+
+    function selectColorPicker(color) {
+      document.getElementById('catColorInput').value = color;
+      const colorContainer = document.getElementById('colorPickerOptions');
+      colorContainer.querySelectorAll('.cat-color-choice').forEach(btn => {
+        if (btn.getAttribute('data-color') === color) {
+          btn.classList.add('ring-2', 'ring-white', 'scale-110');
+        } else {
+          btn.classList.remove('ring-2', 'ring-white', 'scale-110');
+        }
+      });
+    }
+
+    function selectIconPicker(icon) {
+      document.getElementById('catIconInput').value = icon;
+      const iconContainer = document.getElementById('iconPickerOptions');
+      iconContainer.querySelectorAll('.cat-icon-choice').forEach(btn => {
+        if (btn.getAttribute('data-icon') === icon) {
+          btn.classList.add('bg-brand-600', 'text-white');
+        } else {
+          btn.classList.remove('bg-brand-600', 'text-white');
+        }
+      });
+    }
+
+    function closeCategoryModal() {
+      categoryModal.classList.add('hidden');
+      categoryForm.reset();
+    }
+
+    categoryForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('catNameInput').value.trim();
+      const color = document.getElementById('catColorInput').value;
+      const icon = document.getElementById('catIconInput').value;
+      const editId = document.getElementById('editCatId').value;
+
+      if (!name) return;
+
+      if (editId) {
+        const index = categories.findIndex(c => c.id === editId);
+        if (index !== -1) {
+          categories[index] = { ...categories[index], name, color, icon };
+          showToast('Category updated!');
+        }
+      } else {
+        const newCat = {
+          id: 'cat_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          name,
+          color,
+          icon
+        };
+        categories.push(newCat);
+        showToast('Category created!');
+      }
+
+      saveData();
+      renderCategories();
+      renderLinks();
+      closeCategoryModal();
+    });
+
+    function confirmDeleteCategory(catId, event) {
+      if (event) event.stopPropagation();
+      const cat = categories.find(c => c.id === catId);
+      if (!cat) return;
+
+      const linkCount = links.filter(l => l.categoryId === catId).length;
+      const warningText = linkCount > 0 
+        ? `Deleting "${cat.name}" will also remove ${linkCount} link(s) inside it. Continue?`
+        : `Are you sure you want to delete category "${cat.name}"?`;
+
+      showConfirmDialog('Delete Category', warningText, () => {
+        categories = categories.filter(c => c.id !== catId);
+        links = links.filter(l => l.categoryId !== catId);
+
+        if (activeCategoryId === catId) {
+          activeCategoryId = 'ALL';
+        }
+
+        saveData();
+        renderCategories();
+        renderLinks();
+        showToast('Category removed');
+      });
+    }
+
+    /* -------------------------------------------------------------
+       Confirmation Dialog
+    -------------------------------------------------------------- */
+    const confirmModal = document.getElementById('confirmModal');
+
+    function showConfirmDialog(title, message, onProceed) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      pendingConfirmAction = onProceed;
+      confirmModal.classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      confirmModal.classList.add('hidden');
+      pendingConfirmAction = null;
+    }
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmDialog);
+    document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+      if (typeof pendingConfirmAction === 'function') {
+        pendingConfirmAction();
+      }
+      closeConfirmDialog();
+    });
+
+    /* -------------------------------------------------------------
+       Import / Export JSON
+    -------------------------------------------------------------- */
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const data = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        categories,
+        links
+      };
+
+      const jsonStr = JSON.stringify(data, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bookmarks_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('Bookmarks backup exported!');
+    });
+
+    document.getElementById('importFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          if (Array.isArray(parsed.categories) && Array.isArray(parsed.links)) {
+            categories = parsed.categories;
+            links = parsed.links;
+            saveData();
+            renderCategories();
+            renderLinks();
+            showToast('Backup restored successfully!');
+          } else {
+            showToast('Invalid backup file format', true);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Failed to parse JSON file', true);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = ''; // Reset input
+    });
+
+    /* -------------------------------------------------------------
+       Event Listeners & Initialization
+    -------------------------------------------------------------- */
+    // Open Modals
+    document.getElementById('openNewLinkModalBtn').addEventListener('click', openAddLinkModal);
+    document.getElementById('emptyAddLinkBtn').addEventListener('click', openAddLinkModal);
+    document.getElementById('openNewCategoryModalBtn').addEventListener('click', openAddCategoryModal);
+    document.getElementById('sidebarAddCategoryBtn').addEventListener('click', openAddCategoryModal);
+    document.getElementById('modalCreateNewCatBtn').addEventListener('click', () => {
+      closeLinkModal();
+      openAddCategoryModal();
+    });
+
+    // Close Modals
+    document.getElementById('closeLinkModalBtn').addEventListener('click', closeLinkModal);
+    document.getElementById('cancelLinkModalBtn').addEventListener('click', closeLinkModal);
+    document.getElementById('closeCategoryModalBtn').addEventListener('click', closeCategoryModal);
+    document.getElementById('cancelCategoryModalBtn').addEventListener('click', closeCategoryModal);
+
+    // Search Input
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      if (searchQuery.length > 0) {
+        clearSearchBtn.classList.remove('hidden');
+      } else {
+        clearSearchBtn.classList.add('hidden');
+      }
+      renderLinks();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderLinks();
+    });
+
+    // Sort Dropdown
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      sortOption = e.target.value;
+      renderLinks();
+    });
+
+    // Favorites Only Toggle
+    document.getElementById('toggleFavoritesOnlyBtn').addEventListener('click', () => {
+      filterFavoritesOnly = !filterFavoritesOnly;
+      const favBtn = document.getElementById('toggleFavoritesOnlyBtn');
+      const favIcon = document.getElementById('favFilterIcon');
+
+      if (filterFavoritesOnly) {
+        favBtn.classList.add('bg-amber-500/20', 'border-amber-500/40', 'text-amber-300');
+        favIcon.classList.replace('fa-regular', 'fa-solid');
+      } else {
+        favBtn.classList.remove('bg-amber-500/20', 'border-amber-500/40', 'text-amber-300');
+        favIcon.classList.replace('fa-solid', 'fa-regular');
+      }
+
+      renderLinks();
+    });
+
+    // Close modals on Esc key
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!linkModal.classList.contains('hidden')) closeLinkModal();
+        if (!categoryModal.classList.contains('hidden')) closeCategoryModal();
+        if (!confirmModal.classList.contains('hidden')) closeConfirmDialog();
+      }
+    });
+
+    // Click outside backdrop to close modals
+    [linkModal, categoryModal, confirmModal].forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+        }
+      });
+    });
+
+    // Bootstrap app
+    window.addEventListener('DOMContentLoaded', () => {
+      initCategoryPickers();
+      loadData();
+      renderCategories();
+      renderLinks();
+    });
+  </script>
+</body>
+</html>
